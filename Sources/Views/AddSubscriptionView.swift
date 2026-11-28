@@ -7,8 +7,10 @@ struct AddSubscriptionView: View {
     @AppStorage("currencySymbol") private var currencySymbol = "₺"
     @AppStorage("reminderDaysBefore") private var globalReminderDays = 1
 
-    var subscriptionToEdit: Subscription?
+    var subscriptionToEdit: Subscription? = nil
     var prefilledData: ParsedSubscription? = nil
+    var presetItem: ServiceCatalogItem? = nil
+    var onDismissAll: (() -> Void)? = nil
 
     // Form fields
     @State private var name: String = ""
@@ -71,8 +73,7 @@ struct AddSubscriptionView: View {
                         }
                     }
 
-                    // 2. Preset Popup Menu + Compact Color Dots Row
-                    presetMenuRow
+                    // 2. Compact Color Dots Row
                     colorPickerRow
 
                     // 3. Price | Free Trial (Side by Side)
@@ -192,6 +193,7 @@ struct AddSubscriptionView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
+        .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showVoiceDictation) {
             VoiceDictationView { parsed in
                 applyParsedSubscription(parsed)
@@ -212,45 +214,13 @@ struct AddSubscriptionView: View {
                 customReminderDays = sub.customReminderDays
             } else if let prefilled = prefilledData {
                 applyParsedSubscription(prefilled)
+            } else if let preset = presetItem {
+                applyCatalogItem(preset)
             }
         }
     }
 
-    // MARK: - Preset & Color Row
-
-    private var presetMenuRow: some View {
-        Menu {
-            ForEach(serviceCatalog) { item in
-                Button {
-                    selectCatalogItem(item)
-                } label: {
-                    Label {
-                        Text(item.name)
-                    } icon: {
-                        Image(systemName: item.iconName)
-                            .foregroundStyle(Color(hex: item.colorHex))
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                Text(L10n.choosePreset)
-                    .font(.subheadline.weight(.medium))
-
-                Spacer()
-
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .aeroCard(verticalPadding: 13)
-        }
-        .buttonStyle(.plain)
-    }
+    // MARK: - Color Row
 
     private var colorPickerRow: some View {
         HStack(spacing: 0) {
@@ -279,16 +249,14 @@ struct AddSubscriptionView: View {
         .aeroCard(verticalPadding: 10)
     }
 
-    private func selectCatalogItem(_ item: ServiceCatalogItem) {
-        withAnimation(.easeInOut(duration: 0.2)) {
-            name = item.name
-            iconName = item.iconName
-            colorHex = item.colorHex
-            billingCycle = item.defaultCycle
+    private func applyCatalogItem(_ item: ServiceCatalogItem) {
+        name = item.name
+        iconName = item.iconName
+        colorHex = item.colorHex
+        billingCycle = item.defaultCycle
 
-            let price = item.defaultPrice(for: currencySymbol)
-            priceText = formatPrice(price)
-        }
+        let price = item.defaultPrice(for: currencySymbol)
+        priceText = formatPrice(price)
     }
 
     // MARK: - Quick Date Button
@@ -492,7 +460,7 @@ struct AddSubscriptionView: View {
             currencySymbol: currencySymbol
         )
 
-        dismiss()
+        dismissFlow()
     }
 
     private func delete() {
@@ -501,7 +469,15 @@ struct AddSubscriptionView: View {
             modelContext.delete(sub)
             try? modelContext.save()
         }
-        dismiss()
+        dismissFlow()
+    }
+
+    private func dismissFlow() {
+        if let onDismissAll {
+            onDismissAll()
+        } else {
+            dismiss()
+        }
     }
 
     // MARK: - Price Helpers
@@ -538,10 +514,7 @@ struct AddSubscriptionView: View {
     }
 
     private func formatPrice(_ value: Double) -> String {
-        if value == value.rounded() {
-            return String(Int(value))
-        }
-        return String(format: "%.2f", value)
+        L10n.formatPrice(value)
     }
 }
 

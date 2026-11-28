@@ -15,7 +15,7 @@ struct HomeView: View {
     @State private var pendingDictationResult: ParsedSubscription?
 
     private enum ActiveSheet: Identifiable {
-        case add
+        case chooser
         case addPrefilled(ParsedSubscription)
         case edit(Subscription)
         case analytics
@@ -23,7 +23,7 @@ struct HomeView: View {
 
         var id: String {
             switch self {
-            case .add: return "add"
+            case .chooser: return "chooser"
             case .addPrefilled: return "add-prefilled"
             case .edit(let sub): return "edit-\(sub.id.uuidString)"
             case .analytics: return "analytics"
@@ -135,7 +135,7 @@ struct HomeView: View {
 
                         // New + & Voice Dictation
                         HStack(spacing: 12) {
-                            Button { activeSheet = .add } label: {
+                            Button { activeSheet = .chooser } label: {
                                 Text(L10n.newSubscription)
                                     .font(.subheadline.weight(.medium))
                                     .frame(minHeight: 20)
@@ -173,8 +173,8 @@ struct HomeView: View {
         }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
-            case .add:
-                AddSubscriptionView(subscriptionToEdit: nil)
+            case .chooser:
+                NewSubscriptionChooserView()
             case .addPrefilled(let parsed):
                 AddSubscriptionView(subscriptionToEdit: nil, prefilledData: parsed)
             case .edit(let sub):

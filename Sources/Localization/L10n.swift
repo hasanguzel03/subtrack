@@ -54,6 +54,21 @@ struct L10n {
     static func amountYearly(_ amount: String, _ currency: String) -> String {
         isTR ? "\(currency)\(amount) / yıl" : "\(currency)\(amount) / yr"
     }
+    static func formatPrice(_ value: Double) -> String {
+        if value == value.rounded() {
+            return String(Int(value))
+        }
+        return String(format: "%.2f", value)
+    }
+
+    // MARK: - New Subscription Chooser & Catalog
+
+    static var enterManuallyTitle: String { isTR ? "Kendin Gir" : "Enter Manually" }
+    static var enterManuallySubtitle: String { isTR ? "Özel abonelik oluştur" : "Create custom" }
+    static var chooseSubscriptionTitle: String { isTR ? "Abonelik Seç" : "Choose Subscription" }
+    static var chooseSubscriptionSubtitle: String { isTR ? "Hazır listeden ekle" : "Pick from catalog" }
+    static var searchServicesPlaceholder: String { isTR ? "Abonelik ara..." : "Search services..." }
+    static var noServicesFound: String { isTR ? "Eşleşen servis bulunamadı." : "No matching services found." }
 
     // MARK: - Add / Edit Subscription
 
