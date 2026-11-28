@@ -6,13 +6,39 @@ struct AeroBackground: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        LinearGradient(
-            colors: colorScheme == .dark ? darkColors : lightColors,
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.4), value: colorScheme)
+        StaticAeroGradientLayer(isDark: colorScheme == .dark)
+            .drawingGroup()
+            .ignoresSafeArea()
+            .animation(.snappy(duration: 0.25), value: colorScheme)
+    }
+}
+
+private struct StaticAeroGradientLayer: View {
+    let isDark: Bool
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: isDark ? darkColors : lightColors,
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            // Soft static Aero ambient glows rasterized once via Metal (.drawingGroup)
+            Circle()
+                .fill(Color(hex: 0xA855F7).opacity(isDark ? 0.16 : 0.12))
+                .frame(width: 320, height: 320)
+                .blur(radius: 70)
+                .offset(x: -110, y: -220)
+
+            Circle()
+                .fill(Color(hex: 0x38BDF8).opacity(isDark ? 0.10 : 0.12))
+                .frame(width: 280, height: 280)
+                .blur(radius: 70)
+                .offset(x: 130, y: 240)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
     }
 
     private var darkColors: [Color] {
@@ -32,116 +58,90 @@ struct AeroBackground: View {
     }
 }
 
-// MARK: - Aero Glass Surface & Double-Bevel Modifier
+// MARK: - Clear Aero Glass Surface Modifier
 
 struct AeroGlassModifier<S: InsettableShape>: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     let shape: S
     var tintColor: Color? = nil
-    var tintOpacity: Double = 0.72
+    var tintOpacity: Double = 0.55
     var glowColor: Color? = nil
-    var glowRadius: CGFloat = 12
-    var shadowOpacity: Double = 0.18
+    var glowRadius: CGFloat = 10
+    var shadowOpacity: Double? = nil
+    var usesMaterial: Bool = true
 
     func body(content: Content) -> some View {
+        let resolvedShadowOpacity = shadowOpacity ?? (usesMaterial ? (colorScheme == .dark ? 0.12 : 0.08) : 0)
+
         content
             .background {
                 ZStack {
-                    shape.fill(.ultraThinMaterial)
+                    if usesMaterial {
+                        shape
+                            .fill(.ultraThinMaterial)
+                            .conditionalShadow(
+                                color: resolvedShadowOpacity > 0 ? .black.opacity(resolvedShadowOpacity) : nil,
+                                radius: 12,
+                                y: 4
+                            )
+                    } else {
+                        shape
+                            .fill(Color.white.opacity(colorScheme == .dark ? 0.10 : 0.14))
+                    }
 
                     if let tintColor {
                         shape.fill(
                             LinearGradient(
                                 colors: [
-                                    tintColor.opacity(min(1, tintOpacity + 0.12)),
-                                    tintColor.opacity(max(0.10, tintOpacity - 0.10))
+                                    tintColor.opacity(min(0.85, tintOpacity)),
+                                    tintColor.opacity(max(0.08, tintOpacity * 0.72))
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
-                    } else {
-                        // Frosted white/ice-blue sheen over ultraThinMaterial for crisp surface contrast
-                        shape.fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(hex: 0xE6F6FF).opacity(colorScheme == .dark ? 0.15 : 0.22),
-                                    Color.white.opacity(colorScheme == .dark ? 0.05 : 0.14)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                    } else if usesMaterial {
+                        shape.fill(Color.white.opacity(colorScheme == .dark ? 0.05 : 0.08))
                     }
 
-                    // Frutiger Aero top-half specular gloss layer
+                    // Delicate, clear crystal top reflection fading quickly by 35%
                     shape.fill(topGlossGradient)
                 }
-                .clipShape(shape)
-            }
-            .overlay {
-                // Double-bevel edge: crisp outer contour + bright inner specular highlight
-                ZStack {
-                    shape
-                        .strokeBorder(outerContourColor, lineWidth: 0.75)
-
-                    shape
-                        .inset(by: 0.75)
-                        .strokeBorder(innerHighlightGradient, lineWidth: 1.25)
+                .overlay {
+                    shape.strokeBorder(refractionBorderGradient, lineWidth: 0.85)
                 }
+                .conditionalShadow(
+                    color: glowColor.map { $0.opacity(0.28) },
+                    radius: glowRadius,
+                    y: 4
+                )
                 .allowsHitTesting(false)
             }
             .contentShape(shape)
-            .shadow(color: .black.opacity(shadowOpacity), radius: 10, x: 0, y: 5)
-            .shadow(
-                color: (glowColor ?? .clear).opacity(glowColor == nil ? 0 : 0.42),
-                radius: glowRadius,
-                x: 0,
-                y: 4
-            )
     }
 
     private var topGlossGradient: LinearGradient {
-        let topStrength: Double
-        if tintColor != nil {
-            topStrength = 0.46
-        } else {
-            topStrength = colorScheme == .dark ? 0.40 : 0.55
-        }
-
+        let topStrength: Double = (colorScheme == .dark && tintColor == nil) ? 0.16 : 0.22
         return LinearGradient(
             stops: [
                 .init(color: .white.opacity(topStrength), location: 0.0),
-                .init(color: .white.opacity(0.16), location: 0.24),
-                .init(color: .white.opacity(0.08), location: 0.48),
-                .init(color: .clear, location: 0.56)
+                .init(color: .clear, location: 0.35)
             ],
             startPoint: .top,
             endPoint: .bottom
         )
     }
 
-    private var outerContourColor: Color {
-        if let tintColor {
-            return tintColor.opacity(colorScheme == .dark ? 0.75 : 0.55)
-        }
-        return Color.black.opacity(colorScheme == .dark ? 0.45 : 0.16)
-    }
-
-    private var innerHighlightGradient: LinearGradient {
-        let topOpacity: Double = (colorScheme == .dark && tintColor == nil) ? 0.76 : 0.90
-        let midOpacity: Double = 0.35
-        let bottomOpacity: Double = (colorScheme == .dark && tintColor == nil) ? 0.26 : 0.40
-
-        return LinearGradient(
+    private var refractionBorderGradient: LinearGradient {
+        LinearGradient(
             stops: [
-                .init(color: .white.opacity(topOpacity), location: 0.0),
-                .init(color: .white.opacity(midOpacity), location: 0.50),
-                .init(color: .white.opacity(bottomOpacity), location: 1.0)
+                .init(color: .white.opacity(0.65), location: 0.0),
+                .init(color: .white.opacity(0.12), location: 0.50),
+                .init(color: .white.opacity(0.30), location: 1.0)
             ],
-            startPoint: .top,
-            endPoint: .bottom
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
         )
     }
 }
@@ -152,8 +152,10 @@ struct AeroCardModifier: ViewModifier {
     var verticalPadding: CGFloat = 16
     var horizontalPadding: CGFloat = 16
     var tintColor: Color? = nil
-    var tintOpacity: Double = 0.72
+    var tintOpacity: Double = 0.55
     var glowColor: Color? = nil
+    var shadowOpacity: Double? = nil
+    var usesMaterial: Bool = true
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -166,7 +168,9 @@ struct AeroCardModifier: ViewModifier {
                 in: shape,
                 tintColor: tintColor,
                 tintOpacity: tintOpacity,
-                glowColor: glowColor
+                glowColor: glowColor,
+                shadowOpacity: shadowOpacity,
+                usesMaterial: usesMaterial
             )
     }
 }
@@ -175,10 +179,11 @@ extension View {
     func aeroGlass<S: InsettableShape>(
         in shape: S,
         tintColor: Color? = nil,
-        tintOpacity: Double = 0.72,
+        tintOpacity: Double = 0.55,
         glowColor: Color? = nil,
-        glowRadius: CGFloat = 12,
-        shadowOpacity: Double = 0.18
+        glowRadius: CGFloat = 10,
+        shadowOpacity: Double? = nil,
+        usesMaterial: Bool = true
     ) -> some View {
         modifier(
             AeroGlassModifier(
@@ -187,7 +192,8 @@ extension View {
                 tintOpacity: tintOpacity,
                 glowColor: glowColor,
                 glowRadius: glowRadius,
-                shadowOpacity: shadowOpacity
+                shadowOpacity: shadowOpacity,
+                usesMaterial: usesMaterial
             )
         )
     }
@@ -196,8 +202,10 @@ extension View {
         verticalPadding: CGFloat = 16,
         horizontalPadding: CGFloat = 16,
         tintColor: Color? = nil,
-        tintOpacity: Double = 0.72,
-        glowColor: Color? = nil
+        tintOpacity: Double = 0.55,
+        glowColor: Color? = nil,
+        shadowOpacity: Double? = nil,
+        usesMaterial: Bool = true
     ) -> some View {
         modifier(
             AeroCardModifier(
@@ -205,9 +213,24 @@ extension View {
                 horizontalPadding: horizontalPadding,
                 tintColor: tintColor,
                 tintOpacity: tintOpacity,
-                glowColor: glowColor
+                glowColor: glowColor,
+                shadowOpacity: shadowOpacity,
+                usesMaterial: usesMaterial
             )
         )
+    }
+
+    @ViewBuilder
+    fileprivate func conditionalShadow(
+        color: Color?,
+        radius: CGFloat,
+        y: CGFloat
+    ) -> some View {
+        if let color {
+            shadow(color: color, radius: radius, x: 0, y: y)
+        } else {
+            self
+        }
     }
 }
 

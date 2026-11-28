@@ -197,7 +197,6 @@ struct AddSubscriptionView: View {
                             Circle()
                                 .stroke(.white.opacity(0.9), lineWidth: 1.5)
                         )
-                        .shadow(color: Color(hex: colorHex).opacity(0.6), radius: 4)
                         .offset(x: 2, y: 2)
                 }
                 .contentShape(Rectangle())
@@ -243,7 +242,7 @@ struct AddSubscriptionView: View {
             Menu {
                 ForEach(BillingCycle.allCases) { cycle in
                     Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
+                        withAnimation(.snappy(duration: 0.25)) {
                             billingCycle = cycle.rawValue
                         }
                     } label: {
@@ -266,10 +265,8 @@ struct AddSubscriptionView: View {
                 .aeroGlass(
                     in: Capsule(),
                     tintColor: Color(hex: 0xA855F7),
-                    tintOpacity: 0.24,
-                    glowColor: Color(hex: 0xA855F7),
-                    glowRadius: 6,
-                    shadowOpacity: 0.14
+                    tintOpacity: 0.18,
+                    usesMaterial: false
                 )
             }
             .buttonStyle(.plain)
@@ -317,7 +314,7 @@ struct AddSubscriptionView: View {
 
     private func quickDateButton(title: String, date: Date) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(.snappy(duration: 0.25)) {
                 nextBillingDate = date
             }
         } label: {
@@ -327,7 +324,7 @@ struct AddSubscriptionView: View {
                 .padding(.vertical, 7)
                 .aeroGlass(
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous),
-                    shadowOpacity: 0.12
+                    usesMaterial: false
                 )
         }
         .buttonStyle(.plain)
@@ -394,7 +391,7 @@ struct AddSubscriptionView: View {
             Toggle("", isOn: Binding(
                 get: { isFreeTrial },
                 set: { newValue in
-                    withAnimation(.easeInOut(duration: 0.25)) {
+                    withAnimation(.snappy(duration: 0.25)) {
                         isFreeTrial = newValue
                         if newValue && customReminderDays == nil {
                             customReminderDays = 1
@@ -409,7 +406,7 @@ struct AddSubscriptionView: View {
             verticalPadding: 10,
             horizontalPadding: 14,
             tintColor: isFreeTrial ? .orange : nil,
-            tintOpacity: isFreeTrial ? 0.18 : 0,
+            tintOpacity: isFreeTrial ? 0.14 : 0,
             glowColor: isFreeTrial ? .orange : nil
         )
     }
@@ -428,9 +425,9 @@ struct AddSubscriptionView: View {
                 .aeroGlass(
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous),
                     tintColor: Color(hex: 0xA855F7),
-                    tintOpacity: isDisabled ? 0.30 : 0.78,
+                    tintOpacity: isDisabled ? 0.28 : 0.68,
                     glowColor: isDisabled ? nil : Color(hex: 0xA855F7),
-                    glowRadius: 14
+                    glowRadius: 10
                 )
         }
         .buttonStyle(.plain)

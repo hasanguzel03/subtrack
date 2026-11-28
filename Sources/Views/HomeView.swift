@@ -239,14 +239,19 @@ struct HomeView: View {
                     .font(.caption2.weight(.semibold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .aeroGlass(in: Capsule(), usesMaterial: false)
                     .foregroundStyle(.secondary)
             } else if sub.isFreeTrial {
                 Text(L10n.trial)
                     .font(.caption2.weight(.semibold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .aeroGlass(
+                        in: Capsule(),
+                        tintColor: .orange,
+                        tintOpacity: 0.16,
+                        usesMaterial: false
+                    )
                     .foregroundStyle(.orange)
             }
 

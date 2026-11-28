@@ -124,11 +124,7 @@ struct NotificationTestView: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(.ultraThinMaterial, in: Capsule())
-                            .overlay(
-                                Capsule()
-                                    .stroke(.white.opacity(0.2), lineWidth: 1)
-                            )
+                            .aeroGlass(in: Capsule(), usesMaterial: false)
                     }
                     .buttonStyle(.plain)
                 }
@@ -181,7 +177,10 @@ struct NotificationTestView: View {
                     Spacer()
                 }
                 .padding(12)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .aeroGlass(
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous),
+                    usesMaterial: false
+                )
             }
             .buttonStyle(.plain)
 
@@ -196,7 +195,10 @@ struct NotificationTestView: View {
                     Spacer()
                 }
                 .padding(12)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .aeroGlass(
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous),
+                    usesMaterial: false
+                )
             }
             .buttonStyle(.plain)
 
@@ -254,7 +256,7 @@ struct NotificationTestView: View {
                                         .font(.caption2.weight(.bold))
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(.ultraThinMaterial, in: Capsule())
+                                        .aeroGlass(in: Capsule(), tintColor: .orange, tintOpacity: 0.16, usesMaterial: false)
                                         .foregroundStyle(.orange)
                                 }
 

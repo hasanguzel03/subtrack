@@ -150,7 +150,7 @@ struct IconColorPickerSheet: View {
                 ForEach(BrandDirectory.colorPalette, id: \.self) { hex in
                     let isSelected = colorHex.caseInsensitiveCompare(hex) == .orderedSame
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(.snappy(duration: 0.25)) {
                             colorHex = hex
                             onManualSelection()
                         }
@@ -159,10 +159,6 @@ struct IconColorPickerSheet: View {
                             Circle()
                                 .fill(Color(hex: hex))
                                 .frame(width: 26, height: 26)
-                                .shadow(
-                                    color: Color(hex: hex).opacity(isSelected ? 0.65 : 0.25),
-                                    radius: isSelected ? 7 : 3
-                                )
 
                             if isSelected {
                                 Circle()
@@ -178,20 +174,17 @@ struct IconColorPickerSheet: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
-        .aeroGlass(
-            in: RoundedRectangle(cornerRadius: 15, style: .continuous),
-            shadowOpacity: 0.15
-        )
+        .aeroGlass(in: RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
-    // MARK: - 3-Tab Segmented Picker (Glossy Aero Pills)
+    // MARK: - 3-Tab Segmented Picker (Clear Aero Pills)
 
     private var tabSelector: some View {
         HStack(spacing: 4) {
             ForEach(PickerTab.allCases) { tab in
                 let isSelected = selectedTab == tab
                 Button {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    withAnimation(.snappy(duration: 0.25)) {
                         selectedTab = tab
                     }
                 } label: {
@@ -208,7 +201,7 @@ struct IconColorPickerSheet: View {
             }
         }
         .padding(4)
-        .aeroGlass(in: Capsule(), shadowOpacity: 0.14)
+        .aeroGlass(in: Capsule())
     }
 
     // MARK: - Tab 1: Brands
@@ -218,7 +211,7 @@ struct IconColorPickerSheet: View {
             ForEach(BrandDirectory.brands) { brand in
                 let isSelected = iconName == brand.iconName && colorHex.caseInsensitiveCompare(brand.colorHex) == .orderedSame
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(.snappy(duration: 0.25)) {
                         iconName = brand.iconName
                         colorHex = brand.colorHex
                         onManualSelection()
@@ -244,8 +237,8 @@ struct IconColorPickerSheet: View {
                         verticalPadding: 12,
                         horizontalPadding: 8,
                         tintColor: isSelected ? Color(hex: brand.colorHex) : nil,
-                        tintOpacity: isSelected ? 0.24 : 0,
-                        glowColor: isSelected ? Color(hex: brand.colorHex) : nil
+                        tintOpacity: isSelected ? 0.22 : 0,
+                        shadowOpacity: 0
                     )
                 }
                 .buttonStyle(.plain)
@@ -263,7 +256,7 @@ struct IconColorPickerSheet: View {
             ForEach(BrandDirectory.sfSymbols, id: \.self) { symbol in
                 let isSelected = iconName == symbol
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(.snappy(duration: 0.25)) {
                         iconName = symbol
                         onManualSelection()
                     }
@@ -276,8 +269,8 @@ struct IconColorPickerSheet: View {
                             verticalPadding: 12,
                             horizontalPadding: 8,
                             tintColor: isSelected ? Color(hex: colorHex) : nil,
-                            tintOpacity: isSelected ? 0.24 : 0,
-                            glowColor: isSelected ? Color(hex: colorHex) : nil
+                            tintOpacity: isSelected ? 0.22 : 0,
+                            shadowOpacity: 0
                         )
                 }
                 .buttonStyle(.plain)
@@ -350,10 +343,8 @@ struct IconColorPickerSheet: View {
                 .aeroGlass(
                     in: Capsule(),
                     tintColor: isSelected ? Color(hex: colorHex) : nil,
-                    tintOpacity: isSelected ? 0.72 : 0,
-                    glowColor: isSelected ? Color(hex: colorHex) : nil,
-                    glowRadius: 8,
-                    shadowOpacity: 0.12
+                    tintOpacity: isSelected ? 0.65 : 0,
+                    usesMaterial: false
                 )
         }
         .buttonStyle(.plain)
@@ -372,17 +363,16 @@ struct IconColorPickerSheet: View {
                 .aeroGlass(
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous),
                     tintColor: isSelected ? Color(hex: colorHex) : nil,
-                    tintOpacity: isSelected ? 0.65 : 0,
-                    glowColor: isSelected ? Color(hex: colorHex) : nil,
-                    glowRadius: 9,
-                    shadowOpacity: 0.14
+                    tintOpacity: isSelected ? 0.58 : 0,
+                    shadowOpacity: 0,
+                    usesMaterial: false
                 )
         }
         .buttonStyle(.plain)
     }
 
     private func selectMonogram(_ chars: String) {
-        withAnimation(.easeInOut(duration: 0.18)) {
+        withAnimation(.snappy(duration: 0.25)) {
             letterInput = chars
             iconName = BrandDirectory.letterIconName(for: chars)
             onManualSelection()
@@ -399,10 +389,8 @@ private struct OptionalActiveTabGlassModifier: ViewModifier {
             content.aeroGlass(
                 in: Capsule(),
                 tintColor: Color(hex: 0xA855F7),
-                tintOpacity: 0.65,
-                glowColor: Color(hex: 0xA855F7),
-                glowRadius: 8,
-                shadowOpacity: 0.14
+                tintOpacity: 0.58,
+                usesMaterial: false
             )
         } else {
             content

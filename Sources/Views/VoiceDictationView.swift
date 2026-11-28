@@ -42,15 +42,7 @@ struct VoiceDictationView: View {
 
     var body: some View {
         ZStack {
-            // Soft blur + Aero translucent tint
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .ignoresSafeArea()
-
-            (colorScheme == .dark
-                ? Color(hex: 0x12071F).opacity(0.62)
-                : Color(hex: 0xEDE5F8).opacity(0.68))
-                .ignoresSafeArea()
+            AeroBackground()
 
             VStack(spacing: 16) {
                 topBar
@@ -71,7 +63,6 @@ struct VoiceDictationView: View {
             .padding(.top, 14)
             .padding(.bottom, 28)
         }
-        .presentationBackground(.clear)
         .onAppear {
             speechManager.requestPermissionsAndStart()
         }
@@ -82,8 +73,11 @@ struct VoiceDictationView: View {
             isPulsing = recording
         }
         .onChange(of: speechManager.transcript) { _, newValue in
-            withAnimation(.easeInOut(duration: 0.18)) {
-                parsedPreview = DictationSubscriptionParser.shared.parse(newValue)
+            let updated = DictationSubscriptionParser.shared.parse(newValue)
+            if updated != parsedPreview {
+                withAnimation(.snappy(duration: 0.25)) {
+                    parsedPreview = updated
+                }
             }
         }
     }
@@ -337,10 +331,8 @@ struct VoiceDictationView: View {
         .aeroGlass(
             in: RoundedRectangle(cornerRadius: 12, style: .continuous),
             tintColor: isActive ? accentColor : nil,
-            tintOpacity: isActive ? 0.22 : 0,
-            glowColor: isActive ? accentColor : nil,
-            glowRadius: 8,
-            shadowOpacity: 0.14
+            tintOpacity: isActive ? 0.16 : 0,
+            usesMaterial: false
         )
     }
 
@@ -371,9 +363,9 @@ struct VoiceDictationView: View {
                     .aeroGlass(
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous),
                         tintColor: Color(hex: 0xA855F7),
-                        tintOpacity: canSaveDirectly ? 0.78 : 0.30,
+                        tintOpacity: canSaveDirectly ? 0.68 : 0.28,
                         glowColor: canSaveDirectly ? Color(hex: 0xA855F7) : nil,
-                        glowRadius: 14
+                        glowRadius: 10
                     )
             }
             .buttonStyle(.plain)
