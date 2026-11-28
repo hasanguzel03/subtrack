@@ -23,7 +23,7 @@ struct AnalyticsView: View {
 
     private var totalYearly: Double {
         paidSubscriptions.reduce(0) { total, sub in
-            total + (sub.billingCycle == "monthly" ? sub.price * 12 : sub.price)
+            total + BillingCycle(stored: sub.billingCycle).yearlyEquivalent(price: sub.price)
         }
     }
 
@@ -71,16 +71,32 @@ struct AnalyticsView: View {
             .sorted { $0.lastDate > $1.lastDate }
     }
 
+    private var weeklyPlans: [Subscription] {
+        paidSubscriptions.filter { BillingCycle(stored: $0.billingCycle) == .weekly }
+    }
+
     private var monthlyPlans: [Subscription] {
-        paidSubscriptions.filter { $0.billingCycle != "yearly" }
+        paidSubscriptions.filter { BillingCycle(stored: $0.billingCycle) == .monthly }
+    }
+
+    private var quarterlyPlans: [Subscription] {
+        paidSubscriptions.filter { BillingCycle(stored: $0.billingCycle) == .quarterly }
     }
 
     private var yearlyPlans: [Subscription] {
-        paidSubscriptions.filter { $0.billingCycle == "yearly" }
+        paidSubscriptions.filter { BillingCycle(stored: $0.billingCycle) == .yearly }
+    }
+
+    private var weeklyPlansLoad: Double {
+        weeklyPlans.reduce(0) { $0 + monthlyCost(of: $1) }
     }
 
     private var monthlyPlansLoad: Double {
         monthlyPlans.reduce(0) { $0 + monthlyCost(of: $1) }
+    }
+
+    private var quarterlyPlansLoad: Double {
+        quarterlyPlans.reduce(0) { $0 + monthlyCost(of: $1) }
     }
 
     private var yearlyPlansMonthlyLoad: Double {
@@ -241,12 +257,14 @@ struct AnalyticsView: View {
                 VStack(spacing: 10) {
                     ForEach(Array(priceChangedSubscriptions.enumerated()), id: \.element.id) { index, item in
                         HStack(spacing: 8) {
-                            Image(systemName: item.iconName)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color(hex: item.colorHex))
-                                .frame(width: 20)
+                            SubscriptionIconView(
+                                iconName: item.iconName,
+                                colorHex: item.colorHex,
+                                font: .subheadline.weight(.semibold)
+                            )
+                            .frame(width: 20)
 
-                            Text("\(item.name) • \(currencySymbol)\(formattedPrice(item.firstPrice)) → \(currencySymbol)\(formattedPrice(item.lastPrice))")
+                            Text("\(item.name) • \(currencySymbol)\(L10n.formatPrice(item.firstPrice)) → \(currencySymbol)\(L10n.formatPrice(item.lastPrice))")
                                 .font(.subheadline.weight(.medium))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -279,11 +297,29 @@ struct AnalyticsView: View {
                 .font(.headline.weight(.semibold))
 
             VStack(spacing: 10) {
+                if !weeklyPlans.isEmpty {
+                    planRow(
+                        title: L10n.weeklyPlans,
+                        count: weeklyPlans.count,
+                        monthlyLoad: weeklyPlansLoad
+                    )
+                    Divider().opacity(0.25)
+                }
+
                 planRow(
                     title: L10n.monthlyPlans,
                     count: monthlyPlans.count,
                     monthlyLoad: monthlyPlansLoad
                 )
+
+                if !quarterlyPlans.isEmpty {
+                    Divider().opacity(0.25)
+                    planRow(
+                        title: L10n.quarterlyPlans,
+                        count: quarterlyPlans.count,
+                        monthlyLoad: quarterlyPlansLoad
+                    )
+                }
 
                 Divider().opacity(0.25)
 
@@ -317,14 +353,7 @@ struct AnalyticsView: View {
     // MARK: - Helpers
 
     private func monthlyCost(of sub: Subscription) -> Double {
-        sub.billingCycle == "yearly" ? (sub.price / 12) : sub.price
-    }
-
-    private func formattedPrice(_ value: Double) -> String {
-        if value == value.rounded() {
-            return String(Int(value))
-        }
-        return String(format: "%.2f", value)
+        BillingCycle(stored: sub.billingCycle).monthlyEquivalent(price: sub.price)
     }
 
     private func formattedTotalPrice(_ value: Double) -> String {
@@ -334,7 +363,7 @@ struct AnalyticsView: View {
         formatter.usesGroupingSeparator = true
         formatter.minimumFractionDigits = value == value.rounded() ? 0 : 2
         formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? formattedPrice(value)
+        return formatter.string(from: NSNumber(value: value)) ?? L10n.formatPrice(value)
     }
 
     // MARK: - Supporting Types

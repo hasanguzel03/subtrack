@@ -232,11 +232,12 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
         let startOfToday = calendar.startOfDay(for: now)
         var targetBillingDay = calendar.startOfDay(for: nextBillingDate)
 
+        let cycle = BillingCycle(stored: billingCycle)
+
         if !isFreeTrial && targetBillingDay < startOfToday {
-            let component: Calendar.Component = billingCycle == "yearly" ? .year : .month
             var iterations = 0
             while targetBillingDay < startOfToday && iterations < 120 {
-                guard let next = calendar.date(byAdding: component, value: 1, to: targetBillingDay) else {
+                guard let next = cycle.nextDate(after: targetBillingDay, calendar: calendar) else {
                     return nil
                 }
                 targetBillingDay = next
@@ -264,10 +265,9 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, @un
                     return nil
                 }
             } else {
-                let component: Calendar.Component = billingCycle == "yearly" ? .year : .month
                 var iterations = 0
                 while fireDate <= now && iterations < 120 {
-                    guard let nextBilling = calendar.date(byAdding: component, value: 1, to: targetBillingDay),
+                    guard let nextBilling = cycle.nextDate(after: targetBillingDay, calendar: calendar),
                           let nextReminderDay = calendar.date(byAdding: .day, value: -daysBefore, to: nextBilling),
                           let nextFireDate = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: nextReminderDay) else {
                         return nil

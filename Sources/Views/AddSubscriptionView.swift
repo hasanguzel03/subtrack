@@ -4,6 +4,7 @@ import SwiftUI
 struct AddSubscriptionView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("currencySymbol") private var currencySymbol = "₺"
     @AppStorage("reminderDaysBefore") private var globalReminderDays = 1
 
@@ -14,29 +15,32 @@ struct AddSubscriptionView: View {
 
     // Form fields
     @State private var name: String = ""
-    @State private var iconName: String = "creditcard"
-    @State private var colorHex: String = "#A855F7"
+    @State private var iconName: String = BrandDirectory.defaultIconName
+    @State private var colorHex: String = BrandDirectory.defaultColorHex
     @State private var priceText: String = ""
-    @State private var billingCycle: String = "monthly"
+    @State private var billingCycle: String = BillingCycle.monthly.rawValue
     @State private var nextBillingDate: Date = .now
     @State private var isFreeTrial: Bool = false
     @State private var customReminderDays: Int? = nil
     @State private var hasLoadedInitialData: Bool = false
+    @State private var hasManualIconSelection: Bool = false
+    @State private var skipNextNameAutoMatch: Bool = false
 
-    // Voice dictation
+    // Sheets
+    @State private var showIconPicker: Bool = false
     @State private var showVoiceDictation: Bool = false
+    @State private var shouldDismissAfterDictation: Bool = false
 
     private var isEditing: Bool { subscriptionToEdit != nil }
 
-    private static let colorPalette: [String] = [
-        "#A855F7", // Purple (Default)
-        "#E50914", // Red
-        "#1DB954", // Green
-        "#007AFF", // Blue
-        "#00C4CC", // Cyan
-        "#F5C518", // Yellow
-        "#EC4899"  // Pink
-    ]
+    private var reminderMenuOptions: [Int] {
+        var options = [0, 1, 3, 7]
+        if let custom = customReminderDays, !options.contains(custom) {
+            options.append(custom)
+            options.sort()
+        }
+        return options
+    }
 
     var body: some View {
         ZStack {
@@ -44,139 +48,30 @@ struct AddSubscriptionView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 12) {
-                    // 1. Subscription Name + Inline Dictation Icon
-                    HStack(spacing: 10) {
-                        HStack(spacing: 10) {
-                            Image(systemName: iconName)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(Color(hex: colorHex))
-                                .frame(width: 22)
+                    // 1. Header Row: Logo box (with color dot) + Subscription Name TextField
+                    nameAndLogoRow
 
-                            TextField(L10n.namePlaceholder, text: $name)
-                                .textInputAutocapitalization(.words)
-                        }
-                        .frame(minHeight: 24)
-                        .aeroCard(verticalPadding: 14)
+                    // 2. Price + Period Capsule Menu (Combined Single Row)
+                    priceAndCycleRow
 
-                        if !isEditing {
-                            Button {
-                                showVoiceDictation = true
-                            } label: {
-                                Image(systemName: "mic.fill")
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(Color(hex: 0xA855F7))
-                                    .frame(minHeight: 24)
-                                    .aeroCard(verticalPadding: 14, horizontalPadding: 0)
-                                    .frame(width: 52)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+                    // 3. Preserved Date Picker + Quick Shortcuts Card
+                    datePickerCard
 
-                    // 2. Compact Color Dots Row
-                    colorPickerRow
-
-                    // 3. Price | Free Trial (Side by Side)
-                    HStack(spacing: 12) {
-                        HStack(spacing: 6) {
-                            Text(currencySymbol)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.secondary)
-
-                            TextField("0", text: $priceText)
-                                .keyboardType(.decimalPad)
-                                .font(.body.weight(.medium))
-                        }
-                        .frame(minHeight: 26)
-                        .aeroCard(verticalPadding: 13)
-                        .opacity(isFreeTrial ? 0.45 : 1)
-
-                        HStack(spacing: 8) {
-                            Text(L10n.trial)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(isFreeTrial ? Color.orange : Color.primary)
-
-                            Toggle("", isOn: Binding(
-                                get: { isFreeTrial },
-                                set: { newValue in
-                                    withAnimation(.easeInOut(duration: 0.25)) {
-                                        isFreeTrial = newValue
-                                        if newValue && customReminderDays == nil {
-                                            customReminderDays = 1
-                                        }
-                                    }
-                                }
-                            ))
-                            .labelsHidden()
-                            .tint(.orange)
-                        }
-                        .frame(minHeight: 26)
-                        .aeroCard(verticalPadding: 13, horizontalPadding: 14)
-                        .fixedSize(horizontal: true, vertical: false)
-                    }
-
-                    // 4. Billing Cycle
-                    Picker(L10n.period, selection: $billingCycle) {
-                        Text(L10n.monthly).tag("monthly")
-                        Text(L10n.yearly).tag("yearly")
-                    }
-                    .pickerStyle(.segmented)
-                    .aeroCard(verticalPadding: 10, horizontalPadding: 12)
-
-                    // 5. Compact Date Picker + Shortcut Chips
-                    VStack(spacing: 10) {
-                        HStack {
-                            Text(isFreeTrial ? L10n.trialEndDate : L10n.nextBillingDate)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.secondary)
-                                .animation(.easeInOut(duration: 0.2), value: isFreeTrial)
-
-                            Spacer()
-
-                            DatePicker(
-                                "",
-                                selection: $nextBillingDate,
-                                displayedComponents: .date
-                            )
-                            .datePickerStyle(.compact)
-                            .labelsHidden()
-                            .environment(\.locale, L10n.locale)
-                        }
-
-                        HStack(spacing: 8) {
-                            quickDateButton(title: L10n.today, date: .now)
-                            quickDateButton(
-                                title: L10n.oneWeekShort,
-                                date: Calendar.current.date(byAdding: .weekOfYear, value: 1, to: .now)!
-                            )
-                            quickDateButton(
-                                title: L10n.oneMonthShort,
-                                date: Calendar.current.date(byAdding: .month, value: 1, to: .now)!
-                            )
-                        }
-                    }
-                    .aeroCard(verticalPadding: 12)
-
-                    // 6. Single-Row Reminder Menu
+                    // 4. Preserved Reminder Popup Menu Row
                     reminderMenuRow
 
-                    // 7. Price History (edit mode when > 1 record)
+                    // 5. Compact Free Trial Toggle
+                    freeTrialRow
+
+                    // 6. Price History (edit mode when > 1 record)
                     if let sub = subscriptionToEdit, sub.priceHistory.count > 1 {
                         priceHistorySection(records: sub.priceHistory)
                     }
 
-                    // 8. Save
-                    Button { save() } label: {
-                        Text(L10n.save)
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .aeroCard(verticalPadding: 14)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .opacity(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
+                    // 7. Full-width Save Subscription Button
+                    saveButton
 
-                    // 9. Delete (edit mode)
+                    // 8. Delete (edit mode)
                     if isEditing {
                         Button(role: .destructive) { delete() } label: {
                             Text(L10n.delete)
@@ -194,9 +89,60 @@ struct AddSubscriptionView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showVoiceDictation) {
-            VoiceDictationView { parsed in
-                applyParsedSubscription(parsed)
+        .sheet(isPresented: $showIconPicker) {
+            IconColorPickerSheet(
+                subscriptionName: Binding(
+                    get: { name },
+                    set: { newValue in
+                        skipNextNameAutoMatch = true
+                        name = newValue
+                    }
+                ),
+                iconName: $iconName,
+                colorHex: $colorHex,
+                onManualSelection: {
+                    hasManualIconSelection = true
+                }
+            )
+            .presentationDetents([.medium, .large])
+        }
+        .fullScreenCover(isPresented: $showVoiceDictation, onDismiss: {
+            if shouldDismissAfterDictation {
+                shouldDismissAfterDictation = false
+                dismissFlow()
+            }
+        }) {
+            VoiceDictationView(
+                onSaved: {
+                    shouldDismissAfterDictation = true
+                },
+                onEdit: { parsed in
+                    applyParsedSubscription(parsed)
+                }
+            )
+        }
+        .onChange(of: name) { _, newValue in
+            guard hasLoadedInitialData else { return }
+            if skipNextNameAutoMatch {
+                skipNextNameAutoMatch = false
+                return
+            }
+            guard !hasManualIconSelection else { return }
+
+            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    iconName = BrandDirectory.defaultIconName
+                    colorHex = BrandDirectory.defaultColorHex
+                }
+                return
+            }
+
+            if let matchedBrand = BrandDirectory.match(query: trimmed) {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    iconName = matchedBrand.iconName
+                    colorHex = matchedBrand.colorHex
+                }
             }
         }
         .onAppear {
@@ -204,14 +150,17 @@ struct AddSubscriptionView: View {
             hasLoadedInitialData = true
 
             if let sub = subscriptionToEdit {
+                skipNextNameAutoMatch = true
                 name = sub.name
                 iconName = sub.iconName
                 colorHex = sub.colorHex
-                priceText = formatPrice(sub.price)
+                priceText = L10n.formatPrice(sub.price)
                 billingCycle = sub.billingCycle
                 nextBillingDate = sub.nextBillingDate
                 isFreeTrial = sub.isFreeTrial
                 customReminderDays = sub.customReminderDays
+                hasManualIconSelection = sub.iconName != BrandDirectory.defaultIconName ||
+                    sub.colorHex.caseInsensitiveCompare(BrandDirectory.defaultColorHex) != .orderedSame
             } else if let prefilled = prefilledData {
                 applyParsedSubscription(prefilled)
             } else if let preset = presetItem {
@@ -220,46 +169,151 @@ struct AddSubscriptionView: View {
         }
     }
 
-    // MARK: - Color Row
+    // MARK: - 1. Header Row (Logo Box + Name)
 
-    private var colorPickerRow: some View {
-        HStack(spacing: 0) {
-            ForEach(Self.colorPalette, id: \.self) { hex in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        colorHex = hex
-                    }
-                } label: {
-                    ZStack {
-                        Circle()
-                            .fill(Color(hex: hex))
-                            .frame(width: 22, height: 22)
+    private var nameAndLogoRow: some View {
+        HStack(spacing: 12) {
+            Button {
+                showIconPicker = true
+            } label: {
+                ZStack(alignment: .bottomTrailing) {
+                    SubscriptionIconView(
+                        iconName: iconName,
+                        colorHex: colorHex,
+                        font: .title3.weight(.semibold)
+                    )
+                    .frame(width: 34, height: 34)
+                    .frame(width: 54, height: 54)
+                    .aeroGlass(
+                        in: RoundedRectangle(cornerRadius: 15, style: .continuous),
+                        glowColor: hasManualIconSelection ? Color(hex: colorHex) : nil,
+                        glowRadius: 10
+                    )
 
-                        if colorHex.caseInsensitiveCompare(hex) == .orderedSame {
+                    Circle()
+                        .fill(Color(hex: colorHex))
+                        .frame(width: 13, height: 13)
+                        .overlay(
                             Circle()
-                                .stroke(Color.primary, lineWidth: 2)
-                                .frame(width: 28, height: 28)
+                                .stroke(.white.opacity(0.9), lineWidth: 1.5)
+                        )
+                        .shadow(color: Color(hex: colorHex).opacity(0.6), radius: 4)
+                        .offset(x: 2, y: 2)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 8) {
+                TextField(L10n.namePlaceholder, text: $name)
+                    .textInputAutocapitalization(.words)
+                    .font(.body.weight(.medium))
+
+                if !isEditing {
+                    Button {
+                        showVoiceDictation = true
+                    } label: {
+                        Image(systemName: "mic.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color(hex: 0xA855F7))
+                            .padding(6)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(minHeight: 28)
+            .aeroCard(verticalPadding: 13, horizontalPadding: 14)
+        }
+    }
+
+    // MARK: - 2. Price & Period Capsule Row
+
+    private var priceAndCycleRow: some View {
+        HStack(spacing: 8) {
+            Text(currencySymbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            TextField("0", text: $priceText)
+                .keyboardType(.decimalPad)
+                .font(.body.weight(.medium))
+
+            Spacer(minLength: 4)
+
+            Menu {
+                ForEach(BillingCycle.allCases) { cycle in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            billingCycle = cycle.rawValue
+                        }
+                    } label: {
+                        if billingCycle == cycle.rawValue {
+                            Label(L10n.billingCycleName(for: cycle.rawValue), systemImage: "checkmark")
+                        } else {
+                            Text(L10n.billingCycleName(for: cycle.rawValue))
                         }
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+            } label: {
+                HStack(spacing: 4) {
+                    Text(L10n.billingCycleName(for: billingCycle))
+                        .font(.caption.weight(.semibold))
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.bold))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .aeroGlass(
+                    in: Capsule(),
+                    tintColor: Color(hex: 0xA855F7),
+                    tintOpacity: 0.24,
+                    glowColor: Color(hex: 0xA855F7),
+                    glowRadius: 6,
+                    shadowOpacity: 0.14
+                )
+            }
+            .buttonStyle(.plain)
+        }
+        .aeroCard(verticalPadding: 11, horizontalPadding: 14)
+        .opacity(isFreeTrial ? 0.45 : 1)
+    }
+
+    // MARK: - 3. Preserved Date Card
+
+    private var datePickerCard: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text(isFreeTrial ? L10n.trialEndDate : L10n.nextBillingDate)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .animation(.easeInOut(duration: 0.2), value: isFreeTrial)
+
+                Spacer()
+
+                DatePicker(
+                    "",
+                    selection: $nextBillingDate,
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.compact)
+                .labelsHidden()
+                .environment(\.locale, L10n.locale)
+            }
+
+            HStack(spacing: 8) {
+                quickDateButton(title: L10n.today, date: .now)
+                quickDateButton(
+                    title: L10n.oneWeekShort,
+                    date: Calendar.current.date(byAdding: .weekOfYear, value: 1, to: .now)!
+                )
+                quickDateButton(
+                    title: L10n.oneMonthShort,
+                    date: Calendar.current.date(byAdding: .month, value: 1, to: .now)!
+                )
             }
         }
-        .aeroCard(verticalPadding: 10)
+        .aeroCard(verticalPadding: 12)
     }
-
-    private func applyCatalogItem(_ item: ServiceCatalogItem) {
-        name = item.name
-        iconName = item.iconName
-        colorHex = item.colorHex
-        billingCycle = item.defaultCycle
-
-        let price = item.defaultPrice(for: currencySymbol)
-        priceText = formatPrice(price)
-    }
-
-    // MARK: - Quick Date Button
 
     private func quickDateButton(title: String, date: Date) -> some View {
         Button {
@@ -271,16 +325,15 @@ struct AddSubscriptionView: View {
                 .font(.caption.weight(.medium))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(.white.opacity(0.12), lineWidth: 1)
+                .aeroGlass(
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+                    shadowOpacity: 0.12
                 )
         }
         .buttonStyle(.plain)
     }
 
-    // MARK: - Reminder Popup Menu
+    // MARK: - 4. Preserved Reminder Popup Menu
 
     private var reminderMenuRow: some View {
         Menu {
@@ -294,7 +347,7 @@ struct AddSubscriptionView: View {
                 }
             }
 
-            ForEach([0, 1, 3, 7], id: \.self) { days in
+            ForEach(reminderMenuOptions, id: \.self) { days in
                 Button {
                     customReminderDays = days
                 } label: {
@@ -328,23 +381,93 @@ struct AddSubscriptionView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Dictation Prefill
+    // MARK: - 5. Compact Free Trial Row
+
+    private var freeTrialRow: some View {
+        HStack {
+            Text(L10n.freeTrial)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(isFreeTrial ? Color.orange : Color.secondary)
+
+            Spacer()
+
+            Toggle("", isOn: Binding(
+                get: { isFreeTrial },
+                set: { newValue in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        isFreeTrial = newValue
+                        if newValue && customReminderDays == nil {
+                            customReminderDays = 1
+                        }
+                    }
+                }
+            ))
+            .labelsHidden()
+            .tint(.orange)
+        }
+        .aeroCard(
+            verticalPadding: 10,
+            horizontalPadding: 14,
+            tintColor: isFreeTrial ? .orange : nil,
+            tintOpacity: isFreeTrial ? 0.18 : 0,
+            glowColor: isFreeTrial ? .orange : nil
+        )
+    }
+
+    // MARK: - 7. Save Button
+
+    private var saveButton: some View {
+        let isDisabled = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+        return Button { save() } label: {
+            Text(L10n.saveSubscription)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .aeroGlass(
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous),
+                    tintColor: Color(hex: 0xA855F7),
+                    tintOpacity: isDisabled ? 0.30 : 0.78,
+                    glowColor: isDisabled ? nil : Color(hex: 0xA855F7),
+                    glowRadius: 14
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+    }
+
+    // MARK: - Prefill Helpers
+
+    private func applyCatalogItem(_ item: ServiceCatalogItem) {
+        skipNextNameAutoMatch = true
+        name = item.name
+        iconName = item.iconName
+        colorHex = item.colorHex
+        billingCycle = item.defaultCycle
+
+        let price = item.defaultPrice(for: currencySymbol)
+        priceText = L10n.formatPrice(price)
+    }
 
     private func applyParsedSubscription(_ parsed: ParsedSubscription) {
         if let parsedName = parsed.name {
+            skipNextNameAutoMatch = true
             name = parsedName
         }
-        iconName = parsed.iconName ?? "creditcard"
-        colorHex = parsed.colorHex ?? "#A855F7"
+        iconName = parsed.iconName ?? BrandDirectory.defaultIconName
+        colorHex = parsed.colorHex ?? BrandDirectory.defaultColorHex
         if let parsedPrice = parsed.price {
-            priceText = formatPrice(parsedPrice)
+            priceText = L10n.formatPrice(parsedPrice)
         }
         billingCycle = parsed.billingCycle
         if let parsedDate = parsed.nextBillingDate {
             nextBillingDate = parsedDate
         }
         isFreeTrial = parsed.isFreeTrial
-        if parsed.isFreeTrial && customReminderDays == nil {
+        if let parsedReminder = parsed.reminderDays {
+            customReminderDays = parsedReminder
+        } else if parsed.isFreeTrial && customReminderDays == nil {
             customReminderDays = 1
         }
     }
@@ -384,7 +507,7 @@ struct AddSubscriptionView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
 
-                            Text("\(currencySymbol)\(formatPrice(item.oldPrice)) → \(currencySymbol)\(formatPrice(item.newPrice))")
+                            Text("\(currencySymbol)\(L10n.formatPrice(item.oldPrice)) → \(currencySymbol)\(L10n.formatPrice(item.newPrice))")
                                 .font(.subheadline.weight(.medium))
                         }
 
@@ -480,7 +603,7 @@ struct AddSubscriptionView: View {
         }
     }
 
-    // MARK: - Price Helpers
+    // MARK: - Price Helper
 
     private func parsePrice(_ text: String) -> Double {
         let cleaned = text
@@ -511,10 +634,6 @@ struct AddSubscriptionView: View {
         }
 
         return Double(normalized) ?? 0
-    }
-
-    private func formatPrice(_ value: Double) -> String {
-        L10n.formatPrice(value)
     }
 }
 

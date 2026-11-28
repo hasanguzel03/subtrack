@@ -48,19 +48,13 @@ struct HomeView: View {
 
     private var totalMonthly: Double {
         paidSubscriptions.reduce(0) { total, sub in
-            if sub.billingCycle == "yearly" {
-                return total + sub.price / 12
-            }
-            return total + sub.price
+            total + BillingCycle(stored: sub.billingCycle).monthlyEquivalent(price: sub.price)
         }
     }
 
     private var totalYearly: Double {
         paidSubscriptions.reduce(0) { total, sub in
-            if sub.billingCycle == "monthly" {
-                return total + sub.price * 12
-            }
-            return total + sub.price
+            total + BillingCycle(stored: sub.billingCycle).yearlyEquivalent(price: sub.price)
         }
     }
 
@@ -229,10 +223,13 @@ struct HomeView: View {
 
     private func subscriptionRow(_ sub: Subscription) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: sub.iconName)
-                .font(.body.weight(.semibold))
-                .frame(width: 24)
-                .foregroundStyle(sub.isActive ? Color(hex: sub.colorHex) : Color.secondary)
+            SubscriptionIconView(
+                iconName: sub.iconName,
+                colorHex: sub.colorHex,
+                font: .body.weight(.semibold),
+                overrideColor: sub.isActive ? nil : Color.secondary
+            )
+            .frame(width: 24)
 
             Text(sub.name)
                 .font(.body.weight(.semibold))
@@ -262,11 +259,7 @@ struct HomeView: View {
 
             Spacer()
 
-            Text(
-                sub.billingCycle == "yearly"
-                    ? "\(currencySymbol)\(formattedPrice(sub.price)) /y"
-                    : "\(currencySymbol)\(formattedPrice(sub.price))"
-            )
+            Text("\(currencySymbol)\(L10n.formatPrice(sub.price))\(L10n.billingCycleBadge(for: sub.billingCycle))")
             .font(.body.weight(.semibold))
             .strikethrough(!sub.isActive, color: .secondary)
         }
@@ -313,22 +306,15 @@ struct HomeView: View {
 
         guard billingDay < startOfToday else { return }
 
-        let component: Calendar.Component = sub.billingCycle == "yearly" ? .year : .month
+        let cycle = BillingCycle(stored: sub.billingCycle)
         var iterations = 0
         while billingDay < startOfToday && iterations < 120 {
-            guard let next = calendar.date(byAdding: component, value: 1, to: billingDay) else { break }
+            guard let next = cycle.nextDate(after: billingDay, calendar: calendar) else { break }
             billingDay = next
             iterations += 1
         }
 
         sub.nextBillingDate = billingDay
-    }
-
-    private func formattedPrice(_ value: Double) -> String {
-        if value == value.rounded() {
-            return String(Int(value))
-        }
-        return String(format: "%.2f", value)
     }
 
     private func formattedTotalPrice(_ value: Double) -> String {
@@ -338,7 +324,7 @@ struct HomeView: View {
         formatter.usesGroupingSeparator = true
         formatter.minimumFractionDigits = value == value.rounded() ? 0 : 2
         formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? formattedPrice(value)
+        return formatter.string(from: NSNumber(value: value)) ?? L10n.formatPrice(value)
     }
 
     // MARK: - Total Bar

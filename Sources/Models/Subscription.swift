@@ -1,6 +1,50 @@
 import Foundation
 import SwiftData
 
+enum BillingCycle: String, CaseIterable, Identifiable, Sendable {
+    case monthly
+    case yearly
+    case weekly
+    case quarterly
+
+    var id: String { rawValue }
+
+    init(stored: String) {
+        self = BillingCycle(rawValue: stored) ?? .monthly
+    }
+
+    func monthlyEquivalent(price: Double) -> Double {
+        switch self {
+        case .weekly: return (price * 52.0) / 12.0
+        case .monthly: return price
+        case .quarterly: return price / 3.0
+        case .yearly: return price / 12.0
+        }
+    }
+
+    func yearlyEquivalent(price: Double) -> Double {
+        switch self {
+        case .weekly: return price * 52.0
+        case .monthly: return price * 12.0
+        case .quarterly: return price * 4.0
+        case .yearly: return price
+        }
+    }
+
+    func nextDate(after date: Date, calendar: Calendar = .current) -> Date? {
+        switch self {
+        case .weekly:
+            return calendar.date(byAdding: .weekOfYear, value: 1, to: date)
+        case .monthly:
+            return calendar.date(byAdding: .month, value: 1, to: date)
+        case .quarterly:
+            return calendar.date(byAdding: .month, value: 3, to: date)
+        case .yearly:
+            return calendar.date(byAdding: .year, value: 1, to: date)
+        }
+    }
+}
+
 struct PriceRecord: Codable, Identifiable, Hashable {
     var id: UUID
     var price: Double

@@ -73,20 +73,50 @@ struct L10n {
     // MARK: - Add / Edit Subscription
 
     static var subscriptionName: String { isTR ? "Abonelik Adı" : "Subscription Name" }
-    static var namePlaceholder: String { isTR ? "Örn: Netflix" : "e.g. Netflix" }
+    static var namePlaceholder: String { isTR ? "Örn: Spotify, Netflix" : "e.g. Spotify, Netflix" }
     static var amount: String { isTR ? "Tutar" : "Amount" }
     static var period: String { isTR ? "Periyot" : "Period" }
+    static var weekly: String { isTR ? "Haftalık" : "Weekly" }
     static var monthly: String { isTR ? "Aylık" : "Monthly" }
+    static var quarterly: String { isTR ? "3 Aylık" : "3 Months" }
     static var yearly: String { isTR ? "Yıllık" : "Yearly" }
     static var nextBillingDate: String { isTR ? "Sonraki Ödeme Tarihi" : "Next Billing Date" }
     static var trialEndDate: String { isTR ? "Deneme Bitiş Tarihi" : "Trial Ends" }
     static var save: String { isTR ? "Kaydet" : "Save" }
+    static var saveSubscription: String { isTR ? "Aboneliği Kaydet" : "Save Subscription" }
+    static var editAction: String { isTR ? "Düzenle" : "Edit" }
     static var delete: String { isTR ? "Sil" : "Delete" }
     static var freeTrial: String { isTR ? "Ücretsiz Deneme" : "Free Trial" }
     static var reminderLabel_field: String { isTR ? "Hatırlatıcı" : "Reminder" }
     static var choosePreset: String { isTR ? "Hazır Servis Seç" : "Choose Preset" }
     static var iconColor: String { isTR ? "İkon Rengi" : "Icon Color" }
+    static var iconPickerTitle: String { isTR ? "Logo ve Renk" : "Logo & Color" }
+    static var iconTabBrands: String { isTR ? "Markalar" : "Brands" }
+    static var iconTabSymbols: String { isTR ? "İkonlar" : "Icons" }
+    static var iconTabLetter: String { isTR ? "Harf" : "Letter" }
+    static var letterInputPlaceholder: String { isTR ? "Harf (ör. T)" : "Letter (e.g. S)" }
+    static var letterHint: String {
+        isTR ? "Özel abonelikler için 1–2 baş harf gir veya seç" : "Enter or pick 1–2 initials for custom services"
+    }
     static var dictate: String { isTR ? "Dikte" : "Dictate" }
+
+    static func billingCycleName(for rawCycle: String) -> String {
+        switch BillingCycle(stored: rawCycle) {
+        case .weekly: return weekly
+        case .monthly: return monthly
+        case .quarterly: return quarterly
+        case .yearly: return yearly
+        }
+    }
+
+    static func billingCycleBadge(for rawCycle: String) -> String {
+        switch BillingCycle(stored: rawCycle) {
+        case .weekly: return isTR ? " /h" : " /w"
+        case .monthly: return ""
+        case .quarterly: return isTR ? " /3a" : " /3m"
+        case .yearly: return " /y"
+        }
+    }
     static var speechPermissionDenied: String {
         isTR
             ? "Konuşma tanıma izni gerekli. Ayarlar'dan izin verebilirsin."
@@ -108,8 +138,18 @@ struct L10n {
             : "Could not start audio recording."
     }
     static var dictationFormatHint: String {
-        isTR ? "Abonelik, Tarih, Ücret" : "Subscription, Date, Price"
+        isTR ? "Tek cümleyle söyle:" : "Speak in one sentence:"
     }
+    static var dictationSampleSentence: String {
+        isTR
+            ? "\"Trendyol Plus'taki 70 TL'lik 30 Aralıktaki ödemem için 2 gün önceden hatırlat\""
+            : "\"Remind me 2 days before my $15 Spotify payment on December 30\""
+    }
+    static var dictationLivePreview: String { isTR ? "Canlı Önizleme" : "Live Preview" }
+    static var dictationChipPlatform: String { isTR ? "Platform" : "Platform" }
+    static var dictationChipAmount: String { isTR ? "Tutar & Periyot" : "Amount & Cycle" }
+    static var dictationChipDate: String { isTR ? "Tarih" : "Date" }
+    static var dictationChipReminder: String { isTR ? "Hatırlatıcı" : "Reminder" }
     static var done: String { isTR ? "Tamam" : "Done" }
     static var listening: String { isTR ? "Dinleniyor..." : "Listening..." }
 
@@ -150,7 +190,9 @@ struct L10n {
             : "Price change history will appear here once you update a subscription's price."
     }
     static var planDistribution: String { isTR ? "Plan Dağılımı" : "Plan Distribution" }
+    static var weeklyPlans: String { isTR ? "Haftalık Planlar" : "Weekly Plans" }
     static var monthlyPlans: String { isTR ? "Aylık Planlar" : "Monthly Plans" }
+    static var quarterlyPlans: String { isTR ? "3 Aylık Planlar" : "3-Month Plans" }
     static var yearlyPlans: String { isTR ? "Yıllık Planlar" : "Yearly Plans" }
     static var noFreeTrials: String { isTR ? "Deneme yok" : "No trials" }
 

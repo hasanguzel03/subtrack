@@ -54,7 +54,7 @@ struct NewSubscriptionChooserView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                             .frame(width: 32, height: 32)
-                            .background(.ultraThinMaterial, in: Circle())
+                            .aeroGlass(in: Circle(), shadowOpacity: 0.14)
                     }
                     .buttonStyle(.plain)
                 }
