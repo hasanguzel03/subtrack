@@ -87,18 +87,15 @@ struct L10n {
     static var editAction: String { isTR ? "Düzenle" : "Edit" }
     static var delete: String { isTR ? "Sil" : "Delete" }
     static var freeTrial: String { isTR ? "Ücretsiz Deneme" : "Free Trial" }
+    static var trialPeriod: String { isTR ? "Deneme Süresi" : "Trial Period" }
     static var reminderLabel_field: String { isTR ? "Hatırlatıcı" : "Reminder" }
     static var choosePreset: String { isTR ? "Hazır Servis Seç" : "Choose Preset" }
     static var iconColor: String { isTR ? "İkon Rengi" : "Icon Color" }
-    static var iconPickerTitle: String { isTR ? "Logo ve Renk" : "Logo & Color" }
-    static var iconTabBrands: String { isTR ? "Markalar" : "Brands" }
-    static var iconTabSymbols: String { isTR ? "İkonlar" : "Icons" }
-    static var iconTabLetter: String { isTR ? "Harf" : "Letter" }
-    static var letterInputPlaceholder: String { isTR ? "Harf (ör. T)" : "Letter (e.g. S)" }
-    static var letterHint: String {
-        isTR ? "Özel abonelikler için 1–2 baş harf gir veya seç" : "Enter or pick 1–2 initials for custom services"
-    }
     static var dictate: String { isTR ? "Dikte" : "Dictate" }
+
+    static func daysShort(_ count: Int) -> String {
+        isTR ? "\(count) Gün" : "\(count) Days"
+    }
 
     static func billingCycleName(for rawCycle: String) -> String {
         switch BillingCycle(stored: rawCycle) {

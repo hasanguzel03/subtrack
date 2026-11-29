@@ -16,21 +16,6 @@ enum BrandDirectory {
     static let defaultColorHex = "#A855F7"
     static let letterPrefix = "letter:"
 
-    static let colorPalette: [String] = [
-        "#A855F7", // Purple
-        "#E50914", // Red
-        "#1DB954", // Green
-        "#007AFF", // Blue
-        "#F27A1A", // Trendyol Orange
-        "#D97757", // Claude Terracotta
-        "#00A8E1", // Amazon Cyan
-        "#10A37F", // OpenAI Emerald
-        "#00C4CC", // Teal
-        "#EC4899", // Pink
-        "#F5C518", // Amber
-        "#5865F2"  // Indigo
-    ]
-
     static let brands: [BrandEntry] = {
         let catalogEntries = serviceCatalog.map { item in
             BrandEntry(
@@ -62,21 +47,12 @@ enum BrandDirectory {
     }()
 
     static let sfSymbols: [String] = [
-        "creditcard", "tv", "film", "music.note",
-        "headphones", "play.rectangle", "gamecontroller", "icloud",
-        "sparkles", "sparkle", "sun.max", "star",
-        "bag.fill", "cart.fill", "shippingbox", "gift.fill",
-        "bolt.fill", "flame.fill", "car.fill", "house.fill",
-        "book.fill", "graduationcap.fill", "dumbbell.fill", "heart.fill",
-        "shield.fill", "phone.fill", "wifi", "globe",
-        "newspaper.fill", "camera.fill", "paintbrush.fill", "briefcase.fill"
+        "creditcard", "tv", "film", "music.note", "headphones", "play.rectangle",
+        "gamecontroller", "icloud", "sparkles", "sparkle", "sun.max", "star",
+        "bag.fill", "cart.fill", "shippingbox", "gift.fill", "bolt.fill", "flame.fill",
+        "car.fill", "house.fill", "book.fill", "graduationcap.fill", "dumbbell.fill", "heart.fill",
+        "shield.fill", "phone.fill", "wifi", "globe", "camera.fill", "briefcase.fill"
     ]
-
-    static func letterIconName(for rawLetter: String) -> String {
-        let cleaned = rawLetter.trimmingCharacters(in: .whitespacesAndNewlines)
-        let prefix = String(cleaned.prefix(2)).uppercased(with: Locale(identifier: "tr_TR"))
-        return "\(letterPrefix)\(prefix.isEmpty ? "S" : prefix)"
-    }
 
     static func monogramText(from iconName: String) -> String? {
         guard iconName.hasPrefix(letterPrefix) else { return nil }
